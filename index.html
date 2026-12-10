@@ -359,6 +359,9 @@
 </div>
 
 <script>
+    window.daftarTeksSuaraKartu = [];
+    window.teksJawabanTerakhir = "";
+
     function fileKeBase64(file) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
@@ -589,6 +592,7 @@ Kembalikan HANYA format JSON valid dengan struktur persis berikut:
 
             totalMisteri = (data.daftar_hambatan || []).length;
             statusPaham = new Array(totalMisteri).fill(false);
+            window.daftarTeksSuaraKartu = [];
 
             if (totalMisteri === 0) {
                 bunyiMenang();
@@ -610,7 +614,7 @@ Kembalikan HANYA format JSON valid dengan struktur persis berikut:
                     else if (item.tingkat >= 4) warna = "lv-kritis";
 
                     const kat = infoKategori[item.kategori] || { icon: "📌", nama: item.kategori };
-                    const teksSuara = `${item.jembatan}. Contohnya: ${item.contoh_konkret}`.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                    window.daftarTeksSuaraKartu[index] = `${item.jembatan}. Contohnya: ${item.contoh_konkret}`;
                     const delay = index * 0.12;
 
                     html += `
@@ -632,7 +636,7 @@ Kembalikan HANYA format JSON valid dengan struktur persis berikut:
                                 <div>${item.contoh_konkret}</div>
                             </div>
                             <div class="btn-row">
-                                <button type="button" class="btn-audio" onclick="bacakanTeks('${teksSuara}')">🔊 Dengarkan</button>
+                                <button type="button" class="btn-audio" onclick="bacakanTeks(window.daftarTeksSuaraKartu[${index}])">🔊 Dengarkan</button>
                                 <button type="button" class="btn-paham" onclick="tandaiPaham(${index}, this)">⭐ Aku Sudah Paham!</button>
                             </div>
                             <details>
@@ -678,7 +682,7 @@ Kembalikan HANYA format JSON valid dengan struktur persis berikut:
         window.speechSynthesis.cancel();
         window.speechSynthesis.resume();
 
-        const bersih = kalimat.replace(/[*#_`"]/g, ' ').replace(/\s+/g, ' ').trim();
+        const bersih = String(kalimat || '').replace(/[*#_`"]/g, ' ').replace(/\s+/g, ' ').trim();
         if (!bersih) return;
 
         const potongan = bersih.match(/[^.!?]+[.!?]*/g) || [bersih];
@@ -801,12 +805,13 @@ Pertanyaan anak: "${tanya}"
 Jawablah dengan bahasa sederhana, hangat, dan mudah dipahami anak SD dalam 2-4 kalimat singkat tanpa format markdown yang rumit.`;
 
       const jawaban = await panggilGeminiLangsung([{ text: promptTanya }], false);
-      const bersih = (jawaban || "Maaf, coba tanyakan sekali lagi ya!").replace(/`/g, '').replace(/'/g, "\\'").replace(/\n/g, ' ');
+      window.teksJawabanTerakhir = jawaban || "Maaf, coba tanyakan sekali lagi ya!";
+      const jawabanRapi = window.teksJawabanTerakhir.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
       balasanDiv.innerHTML = `<div style="background:white; padding:12px 14px; border-radius:12px; border:1px solid #bae6fd;">
-        <strong>🧒 Kak Detektif:</strong> ${jawaban || "Maaf, coba tanyakan sekali lagi ya!"}
-        <button class="btn-detektif" style="margin-left:8px; padding:4px 10px; background:#e0f2fe; color:#0369a1; font-size:13px;" onclick="bacakanTeks('${bersih}')">🔊 Ulangi</button>
+        <strong>🧒 Kak Detektif:</strong> ${jawabanRapi}
+        <button class="btn-detektif" style="margin-left:8px; padding:4px 10px; background:#e0f2fe; color:#0369a1; font-size:13px;" onclick="bacakanTeks(window.teksJawabanTerakhir)">🔊 Ulangi</button>
       </div>`;
-      bacakanTeks(jawaban);
+      bacakanTeks(window.teksJawabanTerakhir);
     } catch (err) {
       balasanDiv.innerHTML = `<span style="color:#dc2626;">⚠️ ${err.message}</span>`;
     }
@@ -1262,15 +1267,16 @@ Berikan penjelasan yang ceria, hangat, jelas, dan langkah demi langkah yang muda
 
         const jawaban = await panggilGeminiLangsung([{ text: promptBebas }], false);
         const hasilArea = document.getElementById('hasilArea') || kartuKiri.nextElementSibling;
-        const jawabanBersih = (jawaban || '').replace(/'/g, "\\'").replace(/\n/g, ' ');
+        window.teksJawabanTerakhir = jawaban || "Maaf, coba tanyakan sekali lagi ya!";
+        const jawabanRapi = window.teksJawabanTerakhir.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
 
         hasilArea.innerHTML = `
           <div style="background:#ffffff; border-radius:22px; padding:22px; box-shadow:0 10px 25px rgba(0,0,0,0.08); text-align:left;">
             <div style="font-size:13px; color:#64748b; font-weight:700;">💬 Pertanyaan Agen Cilik (Kelas ${kelas}):</div>
             <div class="teks-target" style="background:#f8fafc; border-left:4px solid #3b82f6; padding:10px 14px; border-radius:10px; margin:8px 0 14px; font-weight:600; color:#1e293b;">"${teks}"</div>
-            <div style="font-size:15px; line-height:1.65; color:#1e293b; white-space:pre-line;">${jawaban || "Maaf, coba tanyakan sekali lagi ya!"}</div>
+            <div style="font-size:15px; line-height:1.65; color:#1e293b; white-space:pre-line;">${jawabanRapi}</div>
             <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:18px;">
-              <button type="button" onclick="if(typeof bacakanTeks==='function') bacakanTeks('${jawabanBersih}')" style="background:#0284c7; color:#fff; border:none; padding:10px 16px; border-radius:12px; font-weight:700; cursor:pointer;">🔊 Dengarkan</button>
+              <button type="button" onclick="bacakanTeks(window.teksJawabanTerakhir)" style="background:#0284c7; color:#fff; border:none; padding:10px 16px; border-radius:12px; font-weight:700; cursor:pointer;">🔊 Dengarkan</button>
               <button type="button" onclick="if(typeof tambahBintang==='function') tambahBintang(10); this.disabled=true; this.innerText='✅ Bintang Diklaim!';" style="background:#16a34a; color:#fff; border:none; padding:10px 16px; border-radius:12px; font-weight:700; cursor:pointer;">🎉 Aku Paham! (+10 ⭐)</button>
             </div>
           </div>
