@@ -671,19 +671,30 @@ Kembalikan HANYA format JSON valid dengan struktur persis berikut:
     }
 
     function bacakanTeks(kalimat) {
-        if (!('speechSynthesis' in window)) return;
+        if (!('speechSynthesis' in window)) {
+            alert('Browser ini tidak mendukung fitur suara.');
+            return;
+        }
         window.speechSynthesis.cancel();
-        const bersih = kalimat.replace(/[*#_`]/g, '');
-        const ucapan = new SpeechSynthesisUtterance(bersih);
+        window.speechSynthesis.resume();
+
+        const bersih = kalimat.replace(/[*#_`"]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!bersih) return;
+
+        const potongan = bersih.match(/[^.!?]+[.!?]*/g) || [bersih];
         const daftarSuara = window.speechSynthesis.getVoices();
         const suaraIndo = daftarSuara.find(v => v.lang.toLowerCase().includes('id'));
-        if (suaraIndo) {
-            ucapan.voice = suaraIndo;
-            ucapan.lang = suaraIndo.lang;
-        }
-        ucapan.pitch = 1.15;
-        ucapan.rate = 1.0;
-        window.speechSynthesis.speak(ucapan);
+
+        potongan.forEach((teksBagian) => {
+            const ucapan = new SpeechSynthesisUtterance(teksBagian.trim());
+            if (suaraIndo) {
+                ucapan.voice = suaraIndo;
+                ucapan.lang = suaraIndo.lang;
+            }
+            ucapan.pitch = 1.1;
+            ucapan.rate = 1.0;
+            window.speechSynthesis.speak(ucapan);
+        });
     }
     if ('speechSynthesis' in window) {
         window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
@@ -1289,6 +1300,64 @@ Berikan penjelasan yang ceria, hangat, jelas, dan langkah demi langkah yang muda
 </style>
 <style id="sembunyi-choose-file">
   input[type="file"] { display: none !important; }
+</style>
+<style id="presisi-tengah-hp">
+  @media (max-width: 1119px) {
+    body {
+      padding: 12px !important;
+    }
+    .markas-sidebar,
+    .container {
+      width: 100% !important;
+      max-width: 540px !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+      box-sizing: border-box !important;
+    }
+    .markas-sidebar {
+      padding: 18px !important;
+      margin-top: 4px !important;
+      margin-bottom: 14px !important;
+    }
+    .top-bar {
+      justify-content: center !important;
+      gap: 6px !important;
+      margin-bottom: 14px !important;
+    }
+    .tema-btn {
+      font-size: 0.8rem !important;
+      padding: 7px 11px !important;
+    }
+    .header-banner {
+      width: 100% !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+      padding: 20px 18px !important;
+      text-align: center !important;
+      justify-content: center !important;
+    }
+    .header-banner h1 {
+      font-size: 1.55rem !important;
+    }
+    .maskot-box {
+      width: 100% !important;
+      max-width: 100% !important;
+      text-align: left !important;
+    }
+    .workspace {
+      width: 100% !important;
+      grid-template-columns: 1fr !important;
+      gap: 16px !important;
+    }
+    .panel {
+      width: 100% !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+      padding: 18px !important;
+    }
+  }
 </style>
 </body>
 </html>
