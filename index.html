@@ -687,16 +687,17 @@ Kembalikan HANYA format JSON valid dengan struktur persis berikut:
 
         const potongan = bersih.match(/[^.!?]+[.!?]*/g) || [bersih];
         const daftarSuara = window.speechSynthesis.getVoices();
-        const suaraIndo = daftarSuara.find(v => v.lang.toLowerCase().includes('id'));
+        const suaraAnak = daftarSuara.find(v => v.lang.toLowerCase().includes('id') && (v.name.includes('Gadis') || v.name.includes('Female') || v.name.includes('Google')))
+                       || daftarSuara.find(v => v.lang.toLowerCase().includes('id'));
 
         potongan.forEach((teksBagian) => {
             const ucapan = new SpeechSynthesisUtterance(teksBagian.trim());
-            if (suaraIndo) {
-                ucapan.voice = suaraIndo;
-                ucapan.lang = suaraIndo.lang;
+            if (suaraAnak) {
+                ucapan.voice = suaraAnak;
+                ucapan.lang = suaraAnak.lang;
             }
-            ucapan.pitch = 1.1;
-            ucapan.rate = 1.0;
+            ucapan.pitch = 1.7;
+            ucapan.rate = 1.08;
             window.speechSynthesis.speak(ucapan);
         });
     }
