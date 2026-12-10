@@ -385,7 +385,7 @@
 
         const rawText = await res.text();
         if (!rawText) {
-            throw new Error("Server belum merespons (Status " + res.status + "). Pastikan kamu membuka link utama https://cerulean-cheesecake-fb697f.netlify.app setelah klik Publish.");
+            throw new Error("Server belum merespons (Status " + res.status + ").");
         }
         let json;
         try {
@@ -675,13 +675,14 @@ Kembalikan HANYA format JSON valid dengan struktur persis berikut:
         window.speechSynthesis.cancel();
         const bersih = kalimat.replace(/[*#_`]/g, '');
         const ucapan = new SpeechSynthesisUtterance(bersih);
-        ucapan.lang = 'id-ID';
-        ucapan.pitch = 1.45;
-        ucapan.rate = 1.04;
         const daftarSuara = window.speechSynthesis.getVoices();
-        const suaraIndo = daftarSuara.find(v => v.lang.includes('id') && (v.name.includes('Gadis') || v.name.includes('Female') || v.name.includes('Google')))
-                       || daftarSuara.find(v => v.lang.includes('id'));
-        if (suaraIndo) ucapan.voice = suaraIndo;
+        const suaraIndo = daftarSuara.find(v => v.lang.toLowerCase().includes('id'));
+        if (suaraIndo) {
+            ucapan.voice = suaraIndo;
+            ucapan.lang = suaraIndo.lang;
+        }
+        ucapan.pitch = 1.15;
+        ucapan.rate = 1.0;
         window.speechSynthesis.speak(ucapan);
     }
     if ('speechSynthesis' in window) {
