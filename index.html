@@ -676,7 +676,7 @@ Kembalikan HANYA format JSON valid dengan struktur persis berikut:
 
     function bacakanTeks(kalimat) {
         if (!('speechSynthesis' in window)) {
-            alert('Browser ini tidak mendukung fitur suara.');
+            alert('Browser ini belum mendukung suara otomatis. Coba buka link ini lewat aplikasi Google Chrome ya!');
             return;
         }
         window.speechSynthesis.cancel();
@@ -807,7 +807,10 @@ Jawablah dengan bahasa sederhana, hangat, dan mudah dipahami anak SD dalam 2-4 k
 
       const jawaban = await panggilGeminiLangsung([{ text: promptTanya }], false);
       window.teksJawabanTerakhir = jawaban || "Maaf, coba tanyakan sekali lagi ya!";
-      const jawabanRapi = window.teksJawabanTerakhir.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      const jawabanRapi = window.teksJawabanTerakhir
+        .replace(/###\s*/g, '')
+        .replace(/---/g, '')
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
       balasanDiv.innerHTML = `<div style="background:white; padding:12px 14px; border-radius:12px; border:1px solid #bae6fd;">
         <strong>🧒 Kak Detektif:</strong> ${jawabanRapi}
         <button class="btn-detektif" style="margin-left:8px; padding:4px 10px; background:#e0f2fe; color:#0369a1; font-size:13px;" onclick="bacakanTeks(window.teksJawabanTerakhir)">🔊 Ulangi</button>
@@ -1269,7 +1272,10 @@ Berikan penjelasan yang ceria, hangat, jelas, dan langkah demi langkah yang muda
         const jawaban = await panggilGeminiLangsung([{ text: promptBebas }], false);
         const hasilArea = document.getElementById('hasilArea') || kartuKiri.nextElementSibling;
         window.teksJawabanTerakhir = jawaban || "Maaf, coba tanyakan sekali lagi ya!";
-        const jawabanRapi = window.teksJawabanTerakhir.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        const jawabanRapi = window.teksJawabanTerakhir
+          .replace(/###\s*/g, '')
+          .replace(/---/g, '')
+          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
 
         hasilArea.innerHTML = `
           <div style="background:#ffffff; border-radius:22px; padding:22px; box-shadow:0 10px 25px rgba(0,0,0,0.08); text-align:left;">
