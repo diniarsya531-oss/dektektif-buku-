@@ -17,16 +17,17 @@ export default async (req) => {
       );
     }
 
-    const daftarModel = [
-      "gemini-2.5-flash",
-      "gemini-2.5-flash-lite",
+    const daftarPercobaan = [
+      "gemini-3.5-flash-lite",
+      "gemini-3.5-flash-lite",
       "gemini-3.5-flash-lite"
     ];
 
     let lastStatus = 500;
     let lastData = null;
 
-    for (const model of daftarModel) {
+    for (let i = 0; i < daftarPercobaan.length; i++) {
+      const model = daftarPercobaan[i];
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
         {
@@ -47,7 +48,8 @@ export default async (req) => {
         });
       }
 
-      if (response.status === 503 || response.status === 429) {
+      if (response.status === 503 || response.status === 429 || response.status === 404) {
+        await new Promise((r) => setTimeout(r, 1500));
         continue;
       }
 
