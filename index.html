@@ -177,18 +177,77 @@
             transform: scale(1.05);
         }
 
+        /* AREA KAMERA & FOTO */
         .upload-zone {
             border: 3px dashed #93c5fd;
             background: #f8fafc;
             border-radius: 20px;
-            padding: 20px;
+            padding: 16px;
             text-align: center;
-            cursor: pointer;
-            margin-bottom: 18px;
-            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            margin-bottom: 14px;
+            transition: all 0.25s ease;
         }
-        .upload-zone:hover { background: var(--accent-soft); border-color: var(--accent); transform: scale(1.02); }
-        #previewImg { max-width: 100%; max-height: 250px; border-radius: 14px; margin-top: 12px; display: none; animation: munculMembal 0.4s ease; }
+        .kamera-live-box {
+            display: none;
+            background: #0f172a;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 10px;
+            position: relative;
+        }
+        #videoKamera {
+            width: 100%;
+            max-height: 280px;
+            object-fit: cover;
+            display: block;
+        }
+        .kamera-btn-group {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        .btn-cam-action {
+            border: none;
+            border-radius: 14px;
+            padding: 10px 14px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.95rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.15s;
+        }
+        .btn-cam-action:active { transform: scale(0.95); }
+        .btn-buka-cam {
+            background: linear-gradient(135deg, #0ea5e9, #2563eb);
+            color: white;
+            width: 100%;
+            padding: 13px;
+            font-size: 1.05rem;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+        .btn-jepret {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            flex: 1;
+            font-size: 1.05rem;
+        }
+        .btn-batal-cam {
+            background: #ef4444;
+            color: white;
+        }
+        .link-galeri {
+            display: inline-block;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #64748b;
+            text-decoration: underline;
+            cursor: pointer;
+            font-weight: 700;
+        }
+        .link-galeri:hover { color: var(--accent); }
+        #previewImg { max-width: 100%; max-height: 250px; border-radius: 14px; margin-top: 10px; display: none; animation: munculMembal 0.4s ease; }
 
         .btn-scan {
             width: 100%;
@@ -339,10 +398,34 @@
             <input type="hidden" id="kelas" value="4">
 
             <div class="step-title">2️⃣ Foto Halaman Buku</div>
-            <div class="upload-zone" onclick="document.getElementById('foto').click()">
-                <div style="font-size: 2.5rem;" class="anim-float">📸</div>
-                <div style="font-weight: 800; margin-top: 6px;" id="namaFile">Sentuh di sini untuk pilih foto buku</div>
+            <div class="upload-zone" id="zonaKamera">
+                <!-- Tampilan Kamera Live -->
+                <div class="kamera-live-box" id="kameraLiveBox">
+                    <video id="videoKamera" autoplay playsinline></video>
+                </div>
+                <canvas id="canvasKamera" style="display:none;"></canvas>
+
+                <!-- Tombol Utama Buka Kamera -->
+                <div id="areaTombolAwal">
+                    <div style="font-size: 2.5rem;" class="anim-float">📸</div>
+                    <div style="font-weight: 800; margin: 6px 0 10px;" id="namaFile">Arahkan kamera ke buku pelajaranmu</div>
+                    <button type="button" class="btn-cam-action btn-buka-cam" onclick="nyalakanKamera()">📷 Buka Kamera Sekarang</button>
+                    <div>
+                        <span class="link-galeri" onclick="document.getElementById('foto').click()">📁 Atau ambil foto dari galeri</span>
+                    </div>
+                </div>
+
+                <!-- Tombol Saat Kamera Menyala -->
+                <div class="kamera-btn-group" id="areaTombolLive" style="display:none;">
+                    <button type="button" class="btn-cam-action btn-jepret" onclick="jepretFotoBuku()">📸 Jepret Halaman!</button>
+                    <button type="button" class="btn-cam-action btn-batal-cam" onclick="matikanKamera()">✖ Tutup</button>
+                </div>
+
+                <!-- Pratinjau Hasil Foto -->
                 <img id="previewImg" alt="Pratinjau Halaman Buku">
+                <div id="areaFotoUlang" style="display:none; margin-top:10px;">
+                    <button type="button" class="btn-cam-action" style="background:#e2e8f0; color:#334155;" onclick="nyalakanKamera()">🔄 Foto Ulang Pakai Kamera</button>
+                </div>
             </div>
             <input type="file" id="foto" accept="image/*" style="display:none" onchange="tampilkanPreview(this)">
             <button class="btn-scan" id="btnScan" onclick="mulaiDiagnosis()">🔎 Periksa Halaman Ini</button>
@@ -352,7 +435,7 @@
             <div class="empty-state">
                 <div style="font-size: 3.6rem; margin-bottom: 10px;" class="anim-float" id="emptyEmoji">🐬✨</div>
                 <h3 style="margin:0 0 8px 0; color:#334155;">Belum Ada Halaman yang Diperiksa</h3>
-                <p style="margin:0;">Pilih kelasmu dan masukkan foto halaman buku di sebelah kiri.</p>
+                <p style="margin:0;">Pilih kelasmu dan foto halaman buku di sebelah kiri.</p>
             </div>
         </div>
     </div>
@@ -361,6 +444,83 @@
 <script>
     window.daftarTeksSuaraKartu = [];
     window.teksJawabanTerakhir = "";
+    window.streamKameraAktif = null;
+    window.fotoDariKameraData = null;
+
+    async function nyalakanKamera() {
+        bunyiPop(540, 0.08);
+        const k = kapten();
+        const liveBox = document.getElementById('kameraLiveBox');
+        const video = document.getElementById('videoKamera');
+        const areaAwal = document.getElementById('areaTombolAwal');
+        const areaLive = document.getElementById('areaTombolLive');
+        const preview = document.getElementById('previewImg');
+        const areaUlang = document.getElementById('areaFotoUlang');
+
+        try {
+            matikanKamera(false);
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: "environment" } },
+                audio: false
+            });
+            window.streamKameraAktif = stream;
+            video.srcObject = stream;
+
+            liveBox.style.display = 'block';
+            areaLive.style.display = 'flex';
+            areaAwal.style.display = 'none';
+            preview.style.display = 'none';
+            areaUlang.style.display = 'none';
+            updateMaskot(k.senang, "Kamera siap! Posisikan tulisan buku dengan jelas lalu tekan Jepret Halaman!");
+        } catch (err) {
+            updateMaskot(k.kaget, "Kamera tidak bisa dibuka. Pastikan izin kamera diizinkan ya!");
+            alert("Gagal membuka kamera: " + err.message + "\nKamu masih bisa memakai opsi 'ambil foto dari galeri'.");
+        }
+    }
+
+    function matikanKamera(resetTampilan = true) {
+        if (window.streamKameraAktif) {
+            window.streamKameraAktif.getTracks().forEach(track => track.stop());
+            window.streamKameraAktif = null;
+        }
+        if (resetTampilan) {
+            document.getElementById('kameraLiveBox').style.display = 'none';
+            document.getElementById('areaTombolLive').style.display = 'none';
+            document.getElementById('areaTombolAwal').style.display = 'block';
+        }
+    }
+
+    function jepretFotoBuku() {
+        const video = document.getElementById('videoKamera');
+        const canvas = document.getElementById('canvasKamera');
+        const preview = document.getElementById('previewImg');
+        const k = kapten();
+
+        if (!video.videoWidth) return;
+
+        bunyiPop(720, 0.1);
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        const base64Murni = dataUrl.split(',')[1];
+
+        window.fotoDariKameraData = { data: base64Murni, mimeType: 'image/jpeg' };
+        document.getElementById('foto').value = "";
+
+        matikanKamera(false);
+        document.getElementById('kameraLiveBox').style.display = 'none';
+        document.getElementById('areaTombolLive').style.display = 'none';
+        document.getElementById('areaTombolAwal').style.display = 'none';
+
+        preview.src = dataUrl;
+        preview.style.display = 'inline-block';
+        document.getElementById('areaFotoUlang').style.display = 'block';
+
+        updateMaskot(k.senang, "Cekrek! Fotonya mantap! Sekarang tekan tombol 'Periksa Halaman Ini' ya!");
+    }
 
     function fileKeBase64(file) {
         return new Promise((resolve, reject) => {
@@ -494,11 +654,14 @@
         const label = document.getElementById('namaFile');
         if (input.files && input.files[0]) {
             bunyiPop(620, 0.09);
+            window.fotoDariKameraData = null;
+            matikanKamera(false);
             label.innerText = input.files[0].name;
             const reader = new FileReader();
             reader.onload = function(e) {
                 preview.src = e.target.result;
                 preview.style.display = 'inline-block';
+                document.getElementById('areaFotoUlang').style.display = 'block';
             };
             reader.readAsDataURL(input.files[0]);
             const k = kapten();
@@ -550,9 +713,9 @@
         const hasilArea = document.getElementById('hasilArea');
         const k = kapten();
 
-        if (!fileInput.files.length) {
-            updateMaskot(k.kaget, "Ups, foto halaman bukunya belum dipilih! Sentuh kotak foto dulu ya.");
-            alert("Pilih foto halaman bukunya dulu ya!");
+        if (!window.fotoDariKameraData && !fileInput.files.length) {
+            updateMaskot(k.kaget, "Ups, foto halaman bukunya belum ada! Buka kamera dan jepret bukumu dulu ya.");
+            alert("Buka kamera dan jepret halaman bukunya dulu ya!");
             return;
         }
 
@@ -563,7 +726,10 @@
         hasilArea.innerHTML = `<div class="empty-state"><div style="font-size:3.5rem;" class="anim-search">${k.mikir}</div><h3>${k.nama} sedang mencari bagian yang bikin bingung...</h3></div>`;
 
         try {
-            const gambar = await fileKeBase64(fileInput.files[0]);
+            const gambar = window.fotoDariKameraData
+                ? window.fotoDariKameraData
+                : await fileKeBase64(fileInput.files[0]);
+
             const promptDiagnosis = `Kamu adalah "Kak Detektif", pendamping belajar ramah untuk siswa Kelas ${kelas} SD di Indonesia.
 Analisis foto halaman buku pelajaran ini dan temukan maksimal 5 kalimat, istilah, soal, atau bagian yang berpotensi membingungkan bagi anak Kelas ${kelas} SD.
 Kembalikan HANYA format JSON valid dengan struktur persis berikut:
@@ -1251,6 +1417,7 @@ Jawablah dengan bahasa sederhana, hangat, dan mudah dipahami anak SD dalam 2-4 k
       tabTanya.classList.add('aktif'); tabFoto.classList.remove('aktif');
       bagianFoto.forEach(item => item.style.display = 'none');
       panelTanya.style.display = 'block';
+      if (typeof matikanKamera === 'function') matikanKamera(true);
     };
 
     document.getElementById('btn-kirim-tanya-bebas').onclick = async () => {
